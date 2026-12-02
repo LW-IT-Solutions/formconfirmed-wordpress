@@ -9,6 +9,8 @@ Invisible spam protection for WordPress forms, powered by [formconfirmed](https:
 
 Needs a free account at [formconfirmed.com](https://formconfirmed.com/register) for the site key and secret key. Requires WordPress 6.2 and PHP 7.4. Details, including which data is sent to the service, in [readme.txt](readme.txt).
 
+**Install:** from the WordPress plugin directory – [wordpress.org/plugins/formconfirmed](https://wordpress.org/plugins/formconfirmed/), or in WordPress under *Plugins → Add New*, search for "formconfirmed".
+
 Integration examples for other languages (PHP, Node.js, Python, Ruby, Go, Java, .NET): [formconfirmed-examples](https://github.com/LW-IT-Solutions/formconfirmed-examples).
 
 ## License
