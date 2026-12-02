@@ -279,6 +279,15 @@ class Formconfirmed_Admin {
 		return $items;
 	}
 
+	/**
+	 * Date and time of the site, escaped; the time is kept on one line so that "5:54 pm" never breaks before "pm".
+	 *
+	 * @param int $time Timestamp.
+	 */
+	private static function when( $time ) {
+		echo esc_html( wp_date( get_option( 'date_format' ), (int) $time ) ) . ' <span class="fc-nowrap">' . esc_html( wp_date( get_option( 'time_format' ), (int) $time ) ) . '</span>';
+	}
+
 	/** Relative time such as "2 hours ago". */
 	private static function ago( $time ) {
 		/* translators: %s: time span such as "2 hours". */
@@ -410,7 +419,7 @@ class Formconfirmed_Admin {
 		if ( '' === $ref ) { return; }
 		?>
 		<label class="screen-reader-text" for="fc-ref-<?php echo esc_attr( $adapter . '-' . $id ); ?>"><?php echo esc_html( sprintf( /* translators: %s: form title */ __( 'Dashboard form ID: %s', 'formconfirmed' ), $title ) ); ?></label>
-		<input class="large-text code" style="min-width:24em;max-width:100%" readonly dir="ltr" id="fc-ref-<?php echo esc_attr( $adapter . '-' . $id ); ?>" value="<?php echo esc_attr( $ref ); ?>">
+		<input type="text" class="large-text code fc-ref" readonly dir="ltr" id="fc-ref-<?php echo esc_attr( $adapter . '-' . $id ); ?>" value="<?php echo esc_attr( $ref ); ?>">
 		<?php
 	}
 
@@ -441,7 +450,10 @@ class Formconfirmed_Admin {
 				<p><?php echo esc_html( self::problem_text( $p['code'] ) ); ?>
 				<?php
 				/* translators: %s: date and time */
-				echo esc_html( sprintf( __( '(last seen %s)', 'formconfirmed' ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) $p['at'] ) ) );
+				$line = explode( '%s', __( '(last seen %s)', 'formconfirmed' ), 2 );
+				echo esc_html( $line[0] );
+				self::when( (int) $p['at'] );
+				echo esc_html( $line[1] ?? '' );
 				?>
 				</p>
 			<?php else : ?>
@@ -449,8 +461,11 @@ class Formconfirmed_Admin {
 				<?php
 				if ( $o['ok_at'] ) {
 					/* translators: %s: date and time */
-					echo esc_html( sprintf( __( 'Last answer of the service: %s.', 'formconfirmed' ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) $o['ok_at'] ) ) ) . ' ';
-					echo '<span class="fc-muted">(' . esc_html( self::ago( $o['ok_at'] ) ) . ')</span>';
+					$line = explode( '%s', __( 'Last answer of the service: %s.', 'formconfirmed' ), 2 );
+					// The relative time goes in front of the closing full stop: "... 5:54 pm (12 minutes ago)."
+					echo esc_html( $line[0] );
+					self::when( (int) $o['ok_at'] );
+					echo ' <span class="fc-muted">(' . esc_html( self::ago( $o['ok_at'] ) ) . ')</span>' . esc_html( $line[1] ?? '' );
 				} else {
 					esc_html_e( 'No message has been checked yet.', 'formconfirmed' );
 				}
@@ -828,7 +843,7 @@ class Formconfirmed_Admin {
 				</p>
 				<table class="form-table" role="presentation">
 					<tr><th scope="row"><label for="fc-site"><?php esc_html_e( 'Site key', 'formconfirmed' ); ?></label></th>
-						<td><input id="fc-site" name="site_key" class="regular-text code" value="<?php echo esc_attr( $o['site_key'] ); ?>" autocomplete="off" spellcheck="false" placeholder="fcp_pub_...">
+						<td><input type="text" id="fc-site" name="site_key" class="regular-text code" value="<?php echo esc_attr( $o['site_key'] ); ?>" autocomplete="off" spellcheck="false" placeholder="fcp_pub_...">
 						<p class="description"><?php esc_html_e( 'Public, printed in the form.', 'formconfirmed' ); ?></p></td></tr>
 					<tr><th scope="row"><label for="fc-secret"><?php esc_html_e( 'Secret key', 'formconfirmed' ); ?></label></th>
 						<td><span class="fc-secret"><input id="fc-secret" name="secret" type="password" class="regular-text code" value="" autocomplete="new-password" spellcheck="false" placeholder="<?php echo $o['secret'] ? esc_attr__( 'saved - leave empty to keep', 'formconfirmed' ) : 'fcp_sec_...'; ?>"><button type="button" class="button fc-reveal" aria-controls="fc-secret" aria-pressed="false" hidden><span class="dashicons dashicons-visibility" aria-hidden="true"></span><span class="screen-reader-text"><?php esc_html_e( 'Show the entered key', 'formconfirmed' ); ?></span></button></span>
@@ -944,7 +959,7 @@ class Formconfirmed_Admin {
 			<?php foreach ( $rows as $r ) : ?>
 				<?php $left = self::days_left( $r['date'] ); ?>
 				<tr data-fc-reason="<?php echo esc_attr( self::reason_tone( $r['reason'] ) ); ?>">
-					<td><?php echo esc_html( get_date_from_gmt( $r['date'], get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) ) ); ?>
+					<td><?php self::when( (int) strtotime( $r['date'] . ' UTC' ) ); ?>
 						<span class="fc-ago"><?php echo esc_html( self::ago( strtotime( $r['date'] . ' UTC' ) ) ); ?></span>
 						<span class="fc-keep<?php echo $left <= 3 ? ' is-soon' : ''; ?>">
 							<span class="fc-keep-bar" aria-hidden="true"><span style="<?php echo esc_attr( 'width:' . round( $left / Formconfirmed_Held::DAYS * 100 ) . '%' ); ?>"></span></span>
@@ -1043,9 +1058,9 @@ class Formconfirmed_Admin {
 		list($adapter,$id)=explode(':',$pick,2);$defs=Formconfirmed_Fields::definitions($adapter,(int)$id);$saved=Formconfirmed_Fields::saved_roles($adapter,(int)$id);
 		?><form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
 		<input type="hidden" name="action" value="formconfirmed_save_fields"><input type="hidden" name="adapter" value="<?php echo esc_attr($adapter); ?>"><input type="hidden" name="form_id" value="<?php echo (int)$id; ?>"><?php wp_nonce_field('formconfirmed_fields_'.$adapter.'_'.$id); ?>
-		<div class="fc-table-scroll"><table class="widefat striped"><thead><tr><th scope="col"><?php esc_html_e('Field','formconfirmed'); ?></th><th scope="col"><?php esc_html_e('Type','formconfirmed'); ?></th><th scope="col"><?php esc_html_e('Use as','formconfirmed'); ?></th><th scope="col"><?php esc_html_e('Detected use','formconfirmed'); ?></th></tr></thead><tbody>
+		<div class="fc-table-scroll"><table class="widefat striped fc-stack"><thead><tr><th scope="col"><?php esc_html_e('Field','formconfirmed'); ?></th><th scope="col"><?php esc_html_e('Type','formconfirmed'); ?></th><th scope="col"><?php esc_html_e('Use as','formconfirmed'); ?></th><th scope="col"><?php esc_html_e('Detected use','formconfirmed'); ?></th></tr></thead><tbody>
 		<?php foreach($defs as $field):$fid=(string)$field['id'];$allowed=Formconfirmed_Fields::eligible($field);$probe=$field;$probe['value']='preview@example.invalid';$mapped=Formconfirmed_Fields::map(array($probe),$adapter,(int)$id);$detected=$mapped['name']!==''?__('Name','formconfirmed'):($mapped['content']!==''?__('Message','formconfirmed'):($mapped['email']!==''?__('Email','formconfirmed'):__('Not sent for the text check','formconfirmed'))); ?>
-		<tr><th scope="row"><?php echo esc_html($field['label']??$fid); ?><br><code><?php echo esc_html($fid); ?></code></th><td><?php echo esc_html($field['type']); ?></td><td><?php if($allowed): ?><select aria-label="<?php echo esc_attr(sprintf(/* translators: %s: field label */ __('Role for %s','formconfirmed'),$field['label']??$fid)); ?>" name="roles[<?php echo esc_attr($fid); ?>]"><?php foreach(array('auto'=>__('Automatic','formconfirmed'),'name'=>__('Name','formconfirmed'),'email'=>__('Email','formconfirmed'),'content'=>__('Message','formconfirmed'),'ignore'=>__('Ignore','formconfirmed')) as $role=>$label): ?><option value="<?php echo esc_attr($role); ?>" <?php selected($saved[$fid]??'auto',$role); ?>><?php echo esc_html($label); ?></option><?php endforeach; ?></select><?php else:esc_html_e('Excluded','formconfirmed');endif; ?></td><td><?php echo esc_html($allowed?$detected:__('Excluded','formconfirmed')); ?></td></tr><?php endforeach; ?>
+		<tr><th scope="row"><?php $flabel=(string)($field['label']??$fid); echo esc_html($flabel); if($flabel!==$fid): ?><br><code><?php echo esc_html($fid); ?></code><?php endif; ?></th><td data-label="<?php esc_attr_e('Type','formconfirmed'); ?>"><?php echo esc_html($field['type']); ?></td><td data-label="<?php esc_attr_e('Use as','formconfirmed'); ?>"><?php if($allowed): ?><select aria-label="<?php echo esc_attr(sprintf(/* translators: %s: field label */ __('Role for %s','formconfirmed'),$field['label']??$fid)); ?>" name="roles[<?php echo esc_attr($fid); ?>]"><?php foreach(array('auto'=>__('Automatic','formconfirmed'),'name'=>__('Name','formconfirmed'),'email'=>__('Email','formconfirmed'),'content'=>__('Message','formconfirmed'),'ignore'=>__('Ignore','formconfirmed')) as $role=>$label): ?><option value="<?php echo esc_attr($role); ?>" <?php selected($saved[$fid]??'auto',$role); ?>><?php echo esc_html($label); ?></option><?php endforeach; ?></select><?php else:esc_html_e('Excluded','formconfirmed');endif; ?></td><td data-label="<?php esc_attr_e('Detected use','formconfirmed'); ?>"><?php echo esc_html($allowed?$detected:__('Excluded','formconfirmed')); ?></td></tr><?php endforeach; ?>
 		</tbody></table></div><?php submit_button(__('Save field mapping','formconfirmed')); ?></form><?php
 	}
 
@@ -1102,7 +1117,7 @@ class Formconfirmed_Admin {
 		</div>
 		<div class="fc-card">
 			<h2><?php esc_html_e( 'Filters and constants', 'formconfirmed' ); ?></h2>
-			<table class="widefat striped">
+			<table class="widefat striped fc-hooks">
 				<tbody>
 					<tr><td><code>formconfirmed_field_roles</code></td><td><?php esc_html_e( 'Override field roles by stable field ID: name, email, content or ignore. Arguments: roles, adapter and form ID. Excluded field types stay excluded.', 'formconfirmed' ); ?></td></tr>
 					<tr><td><code>formconfirmed_client_ip</code></td><td><?php esc_html_e( 'The visitor\'s IP address, for sites behind a proxy or CDN.', 'formconfirmed' ); ?></td></tr>

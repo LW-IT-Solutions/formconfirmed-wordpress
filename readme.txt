@@ -4,7 +4,7 @@ Tags: spam, anti-spam, captcha, contact form 7, honeypot
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.8.0
+Stable tag: 1.8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -139,6 +139,13 @@ Form references: numeric provider form IDs are namespaced per installation. Core
 Technical report status is stored locally without response text, keys or hostnames. Failed deliveries retain the last accepted time and schedule a retry after 5, 10, 20, 40 and at most 60 minutes. Requests are at least 30 seconds apart. Manual retries require manage_options, POST and the action nonce. WP-Cron requires site visits (or a separately configured system cron).
 
 == Changelog ==
+
+= 1.8.1 =
+* Forms: the "Dashboard form ID" fields are styled like other WordPress text fields and fit narrow screens; on phones the IDs of Contact Form 7 forms are shown below each form instead of being hidden.
+* Settings: the "Site key" field has the WordPress text field style, and the choices "Hold for review" and "Refuse" keep round radio buttons on phones.
+* Field mapping: on phones every field is a card with its type, role and detected use; a field name is shown once when it equals its identifier.
+* Developers: "Copy" sits above the code instead of on it, with normal contrast; filter names no longer break in the middle on phones.
+* Dates keep their time on one line ("5:54 pm"), and the last answer reads "... 5:54 pm (12 minutes ago)." without a stray full stop.
 
 = 1.8.0 =
 * Overview: a ring chart shows how the answers of the service divide. Pointing at or focusing a segment or a tile names its number and share in the middle; the counters count up once when they appear (not with reduced motion).

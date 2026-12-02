@@ -85,7 +85,8 @@
 		button.type = 'button';
 		var live = el( 'span', '', 'screen-reader-text' );
 		live.setAttribute( 'aria-live', 'polite' );
-		box.appendChild( button );
+		// Above the code, not on it: the button never covers the end of a line and keeps its normal contrast.
+		box.insertBefore( button, pre );
 		box.appendChild( live );
 		button.addEventListener( 'click', function () {
 			navigator.clipboard.writeText( pre.textContent ).then( function () {
